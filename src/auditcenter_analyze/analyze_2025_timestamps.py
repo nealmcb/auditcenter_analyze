@@ -8,7 +8,6 @@ Extract timing patterns and identify what happened in round 2.
 from __future__ import annotations
 
 import csv
-import statistics
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -285,14 +284,14 @@ def main(
 
     if round1_ballots:
         r1_times = [r["timestamp"] for r in round1_ballots]
-        print(f"\nRound 1 timing:")
+        print("\nRound 1 timing:")
         print(f"  First: {min(r1_times)}")
         print(f"  Last: {max(r1_times)}")
         print(f"  Duration: {max(r1_times) - min(r1_times)}")
 
     if round2_ballots:
         r2_times = [r["timestamp"] for r in round2_ballots]
-        print(f"\nRound 2 timing:")
+        print("\nRound 2 timing:")
         print(f"  First: {max(r2_times) if r2_times else 'N/A'}")
         print(f"  Last: {max(r2_times)}")
         print(f"  Duration: {max(r2_times) - min(r2_times)}")
@@ -304,13 +303,13 @@ def main(
         for r in round2_ballots:
             round2_by_county[r["county"]] += 1
 
-        print(f"\nRound 2 activity by county:")
+        print("\nRound 2 activity by county:")
         for county, count in sorted(round2_by_county.items(), key=lambda x: x[1], reverse=True):
             print(f"  {county}: {count} ballots")
 
     # Time range
     all_times = [r["timestamp"] for r in ballot_rows]
-    print(f"\nOverall timing:")
+    print("\nOverall timing:")
     print(f"  First entry: {min(all_times)}")
     print(f"  Last entry: {max(all_times)}")
     print(f"  Total duration: {max(all_times) - min(all_times)}")
@@ -334,7 +333,7 @@ def main(
             county_stats[county]["round2"] += 1
         county_stats[county]["discrepancies"] += row["discrepancy_count"]
 
-    print(f"\nCounty-level summary (counties with round 2 activity):")
+    print("\nCounty-level summary (counties with round 2 activity):")
     counties_with_r2 = sorted(
         [(c, s) for c, s in county_stats.items() if s["round2"] > 0],
         key=lambda x: x[1]["round2"],
@@ -348,10 +347,10 @@ def main(
         )
 
     # Create timeline plot
-    print(f"\nCreating timeline plot...")
+    print("\nCreating timeline plot...")
     create_timeline_plot(ballot_rows, plot_output)
 
-    print(f"\n✓ Analysis complete!")
+    print("\n✓ Analysis complete!")
     print(f"  Output CSV: {output_csv}")
     print(f"  Plot: {plot_output}")
 

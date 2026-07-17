@@ -443,13 +443,9 @@ def import_round_data(
                 )
                 risk_limit = float(row["risk_limit"]) if row.get("risk_limit") else None
                 audited_sample_count = (
-                    int(row["audited_sample_count"])
-                    if row.get("audited_sample_count")
-                    else None
+                    int(row["audited_sample_count"]) if row.get("audited_sample_count") else None
                 )
-                overstatements = (
-                    int(row["overstatements"]) if row.get("overstatements") else None
-                )
+                overstatements = int(row["overstatements"]) if row.get("overstatements") else None
                 optimistic_samples_to_audit = (
                     int(row["optimistic_samples_to_audit"])
                     if row.get("optimistic_samples_to_audit")
@@ -580,7 +576,10 @@ def import_round_data(
                         row.get("audit_board_comment"),
                         row.get("cvr_id"),
                         row.get("audit_reason"),
-                        json.dumps({k: (v if v is not None else "") for k, v in row.items()}, ensure_ascii=False),
+                        json.dumps(
+                            {k: (v if v is not None else "") for k, v in row.items()},
+                            ensure_ascii=False,
+                        ),
                     ),
                 )
                 count += 1
@@ -629,7 +628,10 @@ def import_round_data(
                         round_num,
                         min_margin_value,
                         contest_cvr_ids,
-                        json.dumps({k: (v if v is not None else "") for k, v in row.items()}, ensure_ascii=False),
+                        json.dumps(
+                            {k: (v if v is not None else "") for k, v in row.items()},
+                            ensure_ascii=False,
+                        ),
                     ),
                 )
                 count += 1

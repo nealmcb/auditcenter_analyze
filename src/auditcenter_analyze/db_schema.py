@@ -201,9 +201,7 @@ def create_schema(connection: sqlite3.Connection) -> None:
 
     for column_name, column_type in required_columns.items():
         if column_name not in existing_columns:
-            cursor.execute(
-                f"ALTER TABLE contests ADD COLUMN {column_name} {column_type}"
-            )
+            cursor.execute(f"ALTER TABLE contests ADD COLUMN {column_name} {column_type}")
 
     # Contest counties original columns
     cursor.execute("PRAGMA table_info(contest_counties)")
@@ -216,9 +214,7 @@ def create_schema(connection: sqlite3.Connection) -> None:
     }
     for column_name, column_type in contest_county_required.items():
         if column_name not in contest_county_columns:
-            cursor.execute(
-                f"ALTER TABLE contest_counties ADD COLUMN {column_name} {column_type}"
-            )
+            cursor.execute(f"ALTER TABLE contest_counties ADD COLUMN {column_name} {column_type}")
 
     # Ballot manifests raw row storage
     cursor.execute("PRAGMA table_info(ballot_manifests)")
@@ -239,8 +235,6 @@ def create_schema(connection: sqlite3.Connection) -> None:
     }
     for column_name, column_type in ballot_comparison_required.items():
         if column_name not in ballot_comparison_columns:
-            cursor.execute(
-                f"ALTER TABLE ballot_comparisons ADD COLUMN {column_name} {column_type}"
-            )
+            cursor.execute(f"ALTER TABLE ballot_comparisons ADD COLUMN {column_name} {column_type}")
 
     connection.commit()
