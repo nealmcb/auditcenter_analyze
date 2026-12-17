@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install the project with its viz extra
         run: uv sync --locked --extra viz
