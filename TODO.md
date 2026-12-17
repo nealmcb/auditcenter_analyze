@@ -44,6 +44,19 @@
   - Symlinked via `make setup-hooks`
   - See: docs/PRE_COMMIT_HOOK_OPTIONS.md
 
+- [ ] **Make the formatting and lint checks reliable and shared**
+  - The hook in `.hooks/pre-commit` runs `make check`, whose black step reformats files after
+    they are staged: the commit keeps the unformatted version and leaves the formatted one
+    uncommitted. Use a check that fails instead (`black --check`), or the pre-commit framework
+    (`.pre-commit-config.yaml`), which checks only staged files
+  - Cover `scripts/` as well as `src/` and `tests/`
+  - Run the same checks in a GitHub Actions workflow on every push, as a backstop for clones
+    where `make setup-hooks` was never run; leave the slower tests to that workflow rather than
+    every commit
+  - First, one formatting commit: black would still reformat 5 files here, and ruff reports
+    about 320 findings
+  - `docs/PRE_COMMIT_HOOK_OPTIONS.md`, cited above, is missing
+
 - [ ] **write a clean spec based on rla_report and work to date**
   - Document current implementation
   - Reference rla_report specifications
