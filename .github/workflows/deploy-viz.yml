@@ -1,11 +1,18 @@
 # Build the visualizations site (scripts/build_site.py) and deploy it to GitHub Pages.
-# The code comes from this repository; the data files come from the assets of the release named
-# `data`, so new data needs no commit: upload it to that release, then run this workflow.
+# The code comes from this repository; the data files come from the assets of a release: each
+# data export is its own release, tagged data-YYYY-MM-DD-<first 12 hex digits of its SHA-256>.
+# New data needs no commit: create its release, then run this workflow, which builds from the
+# newest data release unless given another.
 # See src/auditviz/README.md.
 name: Deploy visualizations
 
 on:
   workflow_dispatch:
+    inputs:
+      data_release:
+        description: "Data release tag to build from (default: the newest data-* release)"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: ["src/**", "scripts/build_site.py", "site/**", "pyproject.toml", "uv.lock",
@@ -44,13 +51,24 @@ jobs:
         with:
           node-version: lts/*
 
-      # AUDITVIZ_DATA tells auditviz where the data files are (outside the checkout).
-      - name: Download the data files from the `data` release
+      # AUDITVIZ_DATA tells auditviz where the data files are (outside the checkout);
+      # AUDITVIZ_DATA_RELEASE names their release on the data page.
+      - name: Download the data files from their release
         env:
           GH_TOKEN: ${{ github.token }}
+          DATA_RELEASE: ${{ inputs.data_release }}
         run: |
+          tag="$DATA_RELEASE"
+          if [ -z "$tag" ]; then
+            tag=$(gh release list --exclude-drafts --limit 1000 --json tagName,createdAt \
+              --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.createdAt)
+                    | last | .tagName // empty')
+          fi
+          if [ -z "$tag" ]; then echo "no data-* release found" >&2; exit 1; fi
+          echo "building from data release $tag"
           echo "AUDITVIZ_DATA=$RUNNER_TEMP/viz-data" >> "$GITHUB_ENV"
-          gh release download data --pattern '*.json' --dir "$RUNNER_TEMP/viz-data"
+          echo "AUDITVIZ_DATA_RELEASE=$tag" >> "$GITHUB_ENV"
+          gh release download "$tag" --pattern '*.json' --dir "$RUNNER_TEMP/viz-data"
 
       # Chrome (preinstalled on the runner) takes the preview screenshot.
       - name: Build the site

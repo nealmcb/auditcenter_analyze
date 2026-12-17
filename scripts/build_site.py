@@ -14,7 +14,8 @@ repository root):
 * viz/reach/preview.png, a screenshot for link previews (the page's og:image); skipped with a
   warning if no Chrome or Chromium is found;
 * viz/reach/data/, copies of the exact data files the stamp hashes, with an index page giving
-  each file's size and SHA-256 and the command that checks the stamp's hash.
+  each file's size and SHA-256 and the command that checks the stamp's hash, and a link to the
+  release they came from if AUDITVIZ_DATA_RELEASE names one.
 
 The data files come from AUDITVIZ_DATA (default output/visualizations/data/):
 
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -34,7 +36,7 @@ from pathlib import Path
 
 from auditviz.data import DATA_DIR, REPO
 from auditviz.reach import build_page, data_files
-from auditviz.render import data_sha256, screenshot
+from auditviz.render import CODE_URL, data_sha256, screenshot
 
 STYLE = "font: 16px/1.5 system-ui, sans-serif; max-width: 70ch; margin: 2em auto; padding: 0 1em"
 
@@ -62,6 +64,7 @@ def render_markdown(md_path: Path) -> str:
 {body}
 </body></html>
 """
+
 
 VIZ_INDEX = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -93,22 +96,30 @@ def render_sources(site: Path, sources: Path = SOURCES) -> None:
             shutil.copy2(src, dest)
 
 
-def data_index(files: list[Path]) -> str:
-    """The data folder's index page: each file with its size and SHA-256, and the combined
-    SHA-256 the page's stamp shows."""
+def data_index(files: list[Path], release: str = "") -> str:
+    """The data folder's index page: each file with its size and SHA-256, the combined
+    SHA-256 the page's stamp shows, and a link to ``release``, the GitHub release the files
+    came from, if given."""
     names = sorted(f.name for f in files)
+    source = (
+        f' They are the assets of the release <a href="{CODE_URL}/releases/tag/'
+        f'{escape(release, quote=True)}">{escape(release)}</a>.'
+        if release
+        else ""
+    )
     rows = "\n".join(
         f'<tr><td><a href="{escape(f.name)}">{escape(f.name)}</a></td>'
         f'<td style="text-align:right">{f.stat().st_size:,}</td>'
         f"<td><code>{hashlib.sha256(f.read_bytes()).hexdigest()}</code></td></tr>"
-        for f in sorted(files, key=lambda q: q.name))
+        for f in sorted(files, key=lambda q: q.name)
+    )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit reach: data</title></head>
 <body style="{STYLE}; max-width: 110ch">
 <h1>Audit reach: data</h1>
-<p>The data files the <a href="../">Audit reach</a> page was built from.</p>
+<p>The data files the <a href="../">Audit reach</a> page was built from.{source}</p>
 <table style="border-collapse: collapse" cellpadding="4">
 <tr><th style="text-align:left">File</th><th>Bytes</th><th style="text-align:left">SHA-256</th></tr>
 {rows}
@@ -123,8 +134,12 @@ name order ({escape(" then ".join(names))}):<br><code>{data_sha256(files)}</code
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--site", type=Path, default=REPO / "_site",
-                    help="folder to write the site into (default: _site at the repository root)")
+    ap.add_argument(
+        "--site",
+        type=Path,
+        default=REPO / "_site",
+        help="folder to write the site into (default: _site at the repository root)",
+    )
     ap.add_argument("--no-preview", action="store_true", help="skip the PNG preview")
     args = ap.parse_args()
     site = args.site.resolve()
@@ -139,7 +154,7 @@ def main() -> int:
     data.mkdir(parents=True)
     for f in files:
         shutil.copy2(f, data / f.name)
-    (data / "index.html").write_text(data_index(files))
+    (data / "index.html").write_text(data_index(files, os.environ.get("AUDITVIZ_DATA_RELEASE", "")))
     page = build_page(reach / "index.html", data_href="data/")
     render_sources(site)
     (site / "viz" / "index.html").write_text(VIZ_INDEX)

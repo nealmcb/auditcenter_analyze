@@ -4,7 +4,8 @@ Interactive views of Colorado's contests and risk-limiting audits, each a single
 opens from disk; so far, Audit reach. This package, `auditviz`, builds them; the scripts
 `scripts/build_site.py` and `scripts/build_reach.py` at the repository root run it. The data files
 the views read (`contests.json` and `counties.json`) are exported by an analysis pipeline that is
-not yet public; they are published as assets of this repository's `data` release, not committed.
+not yet public; each export is published as the assets of its own release of this repository,
+not committed.
 
 ## Audit reach
 
@@ -27,7 +28,8 @@ The workflow [`.github/workflows/deploy-viz.yml`](../../.github/workflows/deploy
 every push to `main` that changes the code (`src/`, the site build script, the project and lock
 files) or `site/`, and on demand. It checks out the code with its full history, installs the
 project with its `viz` extra (`uv sync --extra viz`), downloads the `*.json`
-assets of the release named `data` into a folder named by `AUDITVIZ_DATA`, runs
+assets of the newest data release (or of the one named when run by hand) into a folder named by
+`AUDITVIZ_DATA`, runs
 [`scripts/build_site.py`](../../scripts/build_site.py) and deploys the resulting `_site/` folder to
 GitHub Pages at <https://nealmcb.github.io/auditcenter_analyze/>. The site's own pages are Markdown
 files in [`site/`](../../site/) at the repository root, each rendered to the matching HTML page
@@ -35,15 +37,22 @@ files in [`site/`](../../site/) at the repository root, each rendered to the mat
 
 ## Refreshing the data
 
-New data needs no commit. Upload the new files to the `data` release, replacing the old ones, and
-run the workflow:
+New data needs no commit. Each data export is its own release, tagged
+`data-YYYY-MM-DD-<first 12 hex digits of its SHA-256>`, so every version of the data stays
+available and an older page's data hash can still be checked. Create the release, then run the
+workflow, which builds from the newest data release:
 
 ```sh
-gh release upload data contests.json counties.json --clobber --repo nealmcb/auditcenter_analyze
+h=$(cat contests.json counties.json | sha256sum | cut -c1-12)
+gh release create "data-$(date +%F)-$h" contests.json counties.json \
+  --title "Data $(date +%F) ($h)" --notes "Audit reach data export" \
+  --repo nealmcb/auditcenter_analyze
 gh workflow run deploy-viz.yml --repo nealmcb/auditcenter_analyze
 ```
 
-The rebuilt page's stamp shows the new data hash.
+To rebuild from an older data release, name it:
+`gh workflow run deploy-viz.yml -f data_release=data-... --repo nealmcb/auditcenter_analyze`.
+The rebuilt page's stamp shows the data hash, and its data page links the release.
 
 ## Building locally
 
@@ -54,7 +63,7 @@ From the repository root:
 
 ```sh
 uv sync --extra viz --extra dev
-gh release download data --pattern '*.json' --dir output/visualizations/data
+gh release download data-YYYY-MM-DD-xxxxxxxxxxxx --pattern '*.json' --dir output/visualizations/data
 uv run python scripts/build_site.py
 uv run pytest
 ```
