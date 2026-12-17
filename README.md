@@ -198,7 +198,7 @@ can be ignored by readers interested in the findings.
 ## History
 
 Development history from ColoradoRLA verify branch commits:
-- First commit: 5220e437 (2024-10-23) "First cut at python verification code and doc"
-- Extracted: 2024-10-23
+- First commit: 5220e437 (2025-10-23) "First cut at python verification code and doc"
+- Extracted: 2025-10-23
 
 See `git log` for full development history.

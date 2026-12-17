@@ -60,11 +60,11 @@ def positions(df: pd.DataFrame) -> pd.DataFrame:
 
 #: The data files the large plane reads, in `auditviz.data.DATA_DIR`; its stamp shows their
 #: SHA-256 (`auditviz.render.build_stamp`), and the published site keeps a copy next to the page.
-DATA_FILES = ("contests.json", "counties.json")
+DATA_FILES = ("contests.json", "counties.json", "budgets.json")
 
 
 def data_files() -> list[Path]:
-    """`DATA_FILES` that exist in `DATA_DIR` (counties.json is optional)."""
+    """`DATA_FILES` that exist in `DATA_DIR` (counties.json and budgets.json are optional)."""
     return [DATA_DIR / n for n in DATA_FILES if (DATA_DIR / n).exists()]
 
 
@@ -90,6 +90,7 @@ def _page_data(df: pd.DataFrame, data_href: str = "") -> dict:
         "RISK": P.RISK_SCALE,
         "ELECTIONS": [e for e in ELECTION_ORDER if (d["election"] == e).any()],
         "AUDIT_CARDS": audit_cards(),
+        "BUDGETS": budgets(),
         "STAMP": build_stamp(data_files(), data_href),
     }
 
@@ -103,6 +104,13 @@ def audit_cards() -> dict[str, int]:
     return {
         e: sum(int(c.get("audit_cards") or 0) for c in by.values()) for e, by in counties.items()
     }
+
+
+def budgets() -> dict[str, dict[str, float]]:
+    """Each election's simulated budgets (budgets.json): {"real": the actual audit's cards,
+    "rule": the budget rule's cards}; empty without the file (added 2026-12-17)."""
+    path = DATA_DIR / "budgets.json"
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 def svg_plane(df: pd.DataFrame, data_href: str = "") -> str:

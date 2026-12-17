@@ -121,5 +121,16 @@ const Kit = (() => {
     sel.on("change", () => { applyRule(list, sel.property("value")); if (onChange) onChange(); });
     return sel;
   }
-  return { ruleSelect, width, narrow, tip, untip, pin, close, pinFromHash, setContests, get, link, contestHTML, pinContest, zoom, resetButton };
+  // A budget menu for the simulated plans (2026-12-17): re-applies the current rule to `list`.
+  function budgetSelect(parent, list, onChange) {
+    const wrap = d3.select(parent).append("label").attr("class", "kit-rule").text("Budget ");
+    const sel = wrap.append("select").attr("id", "budget");
+    sel.attr("title", Object.keys(BUDGET_NAMES).map((k) => `${BUDGET_NAMES[k]}: ${BUDGET_DEFS[k]}`).join("\n"));
+    sel.selectAll("option").data(Object.keys(BUDGET_NAMES)).join("option").attr("value", (d) => d).text((d) => BUDGET_NAMES[d]);
+    if (!(BUDGET in BUDGET_NAMES)) BUDGET = "rule";
+    sel.property("value", BUDGET);
+    sel.on("change", () => { BUDGET = sel.property("value"); applyRule(list, RULE); if (onChange) onChange(); });
+    return sel;
+  }
+  return { ruleSelect, budgetSelect, width, narrow, tip, untip, pin, close, pinFromHash, setContests, get, link, contestHTML, pinContest, zoom, resetButton };
 })();

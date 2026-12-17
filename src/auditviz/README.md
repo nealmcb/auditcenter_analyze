@@ -3,7 +3,7 @@
 Interactive views of Colorado's contests and risk-limiting audits, each a single HTML file that
 opens from disk; so far, Audit reach. This package, `auditviz`, builds them; the scripts
 `scripts/build_site.py` and `scripts/build_reach.py` at the repository root run it. The data files
-the views read (`contests.json` and `counties.json`) are exported by an analysis pipeline that is
+the views read (`contests.json`, `counties.json` and `budgets.json`) are exported by an analysis pipeline that is
 not yet public; each export is published as the assets of its own release of this repository,
 not committed.
 
@@ -19,8 +19,8 @@ to explore; "More help" on the page explains the rest.
 
 The line under the page's title says what built it: a version number (the commit count), the
 build time, the commit of the code (linked on GitHub), and the first 12 hex digits of the
-SHA-256 of its data files, `contests.json` then `counties.json` concatenated. The hash links to
-copies of those files, so anyone can check it with `cat contests.json counties.json | sha256sum`.
+SHA-256 of its data files, `contests.json`, `counties.json` and `budgets.json` concatenated. The hash links to
+copies of those files, so anyone can check it with `cat contests.json counties.json budgets.json | sha256sum`.
 
 ## How the site is built
 
@@ -43,8 +43,8 @@ available and an older page's data hash can still be checked. Create the release
 workflow, which builds from the newest data release:
 
 ```sh
-h=$(cat contests.json counties.json | sha256sum | cut -c1-12)
-gh release create "data-$(date +%F)-$h" contests.json counties.json \
+h=$(cat contests.json counties.json budgets.json | sha256sum | cut -c1-12)
+gh release create "data-$(date +%F)-$h" contests.json counties.json budgets.json \
   --title "Data $(date +%F) ($h)" --notes "Audit reach data export" \
   --repo nealmcb/auditcenter_analyze
 gh workflow run deploy-viz.yml --repo nealmcb/auditcenter_analyze

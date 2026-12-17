@@ -94,11 +94,10 @@ PLAN_DEFS = {
 }
 #: What all the simulated plans share.
 SIMULATED_NOTE = (
-    "Simulated plans: the same total ballot cards as the actual audit, discrepancies "
-    "at Colorado's historical rates, the mean of 100 simulated audits. Targeted "
-    "contests at 1% (statewide), 5% (congressional districts) or 10% (others), "
-    "eased (up to 30%) when they would need more than 300 ballot cards or would "
-    "load a county beyond twice its share; every "
-    "county draws at least about 20 cards; very tight contests ask for a token "
-    "sample of 20 cards."
+    "Simulated plans: a total sample size budget (Budget: the budget rule or the actual "
+    "audit's cards), discrepancies at Colorado's historical rates, the mean of 100 simulated "
+    "audits. Targeted contests at 1% (statewide), 5% (congressional districts and CU Regent) "
+    "or 10% (others), eased when they would need more than 2,500 (statewide), 500 "
+    "(congressional and Regent) or 300 (others) ballot cards; every county draws at least "
+    "about 20 cards; very tight contests ask for a token sample of 20 cards."
 )

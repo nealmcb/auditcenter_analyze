@@ -56,13 +56,23 @@ const RULE_DEFS = {
   sf: "statewide contests and congressional districts",
   sw: "statewide contests only",
 };
+// Budget for the simulated plans (2026-12-17): "rule" = the budget rule, 90% of the
+// historical median for the type of election; "real" = the actual audit's ballot cards.
+let BUDGET = "rule";
+const BUDGET_NAMES = { rule: "Budget rule", real: "Actual audit's cards" };
+const BUDGET_DEFS = {
+  rule: "90% of the historical median for the type of election: coordinated 7,100 ballot cards, general 5,400, state primary 7,500, presidential primary 1,600",
+  real: "the ballot cards the actual audit of each election drew",
+};
 function applyRule(list, rule) {
   if (!(rule in RULE_NAMES)) rule = "nr";
   RULE = rule;
+  // simulated results under this rule at this budget: key "nr" at the actual audit's cards,
+  // "nr|b" at the budget rule
+  const key = BUDGET === "rule" ? rule + "|b" : rule;
   for (const c of list) {
     if (!c._s) c._s = { plan_risk: c.plan_risk || {}, plan_counted: c.plan_counted || {}, targeted: !!c.targeted, cls: c.cls };
-    // simulated results under this rule (the 2026-12-16 batch), else the older State districts run
-    const tr = (c.tier_risk || {})[rule], tc = (c.tier_counted || {})[rule];
+    const tr = (c.tier_risk || {})[key], tc = (c.tier_counted || {})[key];
     if (rule === "nr") {
       c.plan_risk = tr && Object.keys(tr).length ? tr : (c.plan_risk_nr || {});
       c.plan_counted = tc && Object.keys(tc).length ? tc : (c.plan_counted_nr || {});
@@ -71,7 +81,7 @@ function applyRule(list, rule) {
       c.plan_risk = tr || {}; c.plan_counted = tc || {};
       c.targeted = !!c["targeted_" + rule]; c.cls = c["cls_" + rule] || c._s.cls;
     }
-    c.limit = (c.limits || {})[rule];
+    c.limit = (c.limits || {})[key] ?? (c.limits || {})[rule];
   }
 }
 
