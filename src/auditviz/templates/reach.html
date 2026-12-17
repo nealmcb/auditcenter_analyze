@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit reach: every Colorado contest by margin and size</title>
+<meta name="description" content="Every Colorado contest since 2019 plotted by margin and ballot cards, with the ballot cards a comparison audit needs, colored by the risk measured from each audit or simulated under alternative sampling plans.">
+<meta property="og:description" content="Every Colorado contest since 2019 plotted by margin and ballot cards, with the ballot cards a comparison audit needs, colored by the risk measured from each audit or simulated under alternative sampling plans.">
+<meta property="og:title" content="Audit reach: every Colorado contest by margin and size">
+<meta property="og:image" content="https://nealmcb.github.io/auditcenter_analyze/viz/reach/preview.png">
+<style>/*@CSS@*/
+#wrap { display: flex; flex-wrap: nowrap; gap: 12px; align-items: flex-start; }
+@media (max-width: 900px) { #wrap { flex-wrap: wrap; } }
+#side { flex: none; }
+#side { width: 270px; font-size: 14px; }
+#side .row { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 1px 0; user-select: none; }
+#side .row.off { opacity: .35; }
+.axis text { font-size: 12px; fill: #333; }
+.axis path, .axis line { stroke: #888; }
+.lab { font-size: 12px; pointer-events: none; }
+.pt { cursor: pointer; }
+table.stats { border-collapse: collapse; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+table.stats td { padding: 1px 6px 1px 0; } table.stats td.num { text-align: right; min-width: 6em; } table.stats td { white-space: nowrap; }
+.sidehead { height: 2.7em; overflow: hidden; }
+details.help { margin-top: 4px; } details.help p { margin: 4px 0; max-width: 90ch; }
+body { font-size: 15px; } .lab { font-size: 13px; } .axis text { font-size: 13px; }
+#side { font-size: 14px; } p.tight { margin: 4px 0; } p.stamp { margin: 0 0 4px; font-size: 12px; } tr.eff td { font-weight: 700; }
+</style></head><body>
+<h1>Audit reach: every Colorado contest by margin and size, 2019-2026</h1>
+<p class="stamp muted" id="stamp"></p>
+<p class="sub">Marks are contests: margin as a share of the contest's ballot cards across, ballot
+cards up, both logarithmic. Color shows risk under the options chosen; shape shows the class.
+Hover, click, zoom or drag to see more.
+<details class="help"><summary>More help</summary>
+<p>The hatched rectangle is <b>very tight</b>: more than 400 ballot cards needed to reach 20%
+risk. Below the solid diagonal, a <b>full hand count</b>: a 3% risk sample would need more ballot
+cards than the contest has, which happens when the margin is under 7.3 votes. Ties sit in the narrow strip at the left, uncontested contests in the strip at
+the right.</p>
+<p>Wheel or pinch to zoom, drag to pan; hover for numbers; click to pin a contest's card (Escape
+closes the latest, Shift+Escape all); click a class in the legend to hide or show it. Find shows
+only the contests whose name or election contains every word typed, in any order. The arrow
+buttons step through the sampling plans; the panel at the right shows the selected plan's
+statistics, and hovering its name explains the plan.</p>
+<p>Lines assume a comparison audit with no discrepancies (gamma 1.03905): ballot
+cards needed = 2 gamma ln(1/risk) / margin share. Vertical lines: margins at which 100, 1,000
+and 10,000 ballot cards reach 3% risk. Dashed diagonals: margins at which 10% and 1% of a
+contest's ballot cards reach 3% risk. <b>Measured risk</b>: the risk limit the audit's published comparisons support, by our
+Kaplan-Markov calculation (not CORLA's figure), at the last round, over the contest's domain,
+capped at 1.</p>
+<p><b>Simulated plans</b> each spend the same total ballot cards as the actual audit drew, and
+show the mean risk over 100 simulated audits with discrepancies at Colorado's historical rates.
+Targeted contests are audited to a risk limit by kind: 1% for statewide contests, 5% for
+congressional-district contests, 10% for the rest. A targeted contest that would need more than
+300 ballot cards has its limit eased to what 300 cards reach, up to 30%, and eased further while
+its county's load would exceed twice the county's share of the budget. Every
+county draws at least about 20 cards. Very tight contests ask for a token sample of 20 cards.</p>
+<p><b>Targeting rules</b>: <b>State districts</b> targets statewide contests, and congressional,
+legislative, judicial and CU Regent districts; the smaller tiers within it target <b>State and
+legislative</b> (statewide, congressional and State Senate and House districts), <b>State and
+federal</b> (statewide and congressional districts) and <b>Statewide</b> (statewide contests
+only). The rule decides which contests are targeted, and each rule has its own simulated
+plans.</p>
+<p><b>The line under the title</b> says what built this page: its version (the number of commits
+in the code's history), when it was built, the commit of the code (a link to it on GitHub), and
+the first 12 hex digits of the SHA-256 of its data files, contests.json then counties.json,
+concatenated. Where the hash is a link, it leads to copies of those files, so you can download
+them and check the hash: <code>cat contests.json counties.json | sha256sum</code>.</p>
+</details></p>
+<div class="controls">
+  <label>Election <select id="e"><option value="">all elections</option></select></label>
+  <span id="ruleHere"></span>
+  <label>Sampling plan <select id="plan"></select></label>
+  <button id="planUp" title="previous plan">&#9650;</button><button id="planDown" title="next plan">&#9660;</button>
+  <label>Find <input type="text" id="find" placeholder="words in any order, e.g. mayor boulder"></label> <span id="findCount" class="muted"></span>
+  <span id="resetHere"></span>
+</div>
+<div id="wrap"><svg id="svg" class="viewbox"></svg><div id="side"></div></div>
+
+<script>/*@D3@*/</script><script>/*@COMMON@*/</script><script>/*@KIT@*/</script>
+<script>
+const DATA = /*@DATA@*/, GEO = /*@GEO@*/, LABELS = /*@LABELS@*/, CLASSES = /*@CLASSES@*/, RISK = /*@RISK@*/, NAMED = /*@NAMED@*/, ELECTIONS = /*@ELECTIONS@*/, AUDIT_CARDS = /*@AUDIT_CARDS@*/, STAMP = /*@STAMP@*/;
+Kit.setContests(DATA, LABELS);
+const $ = (id) => document.getElementById(id);
+$("e").innerHTML += ELECTIONS.map((e) => `<option>${e}</option>`).join("");
+$("plan").innerHTML = ["C", "B", "plain", "A", "uniform", "real"].map((p) => `<option value="${p}">${LABELS.plans[p]}</option>`).join("");
+const params = new URLSearchParams(location.hash.slice(1));
+if (params.get("e")) $("e").value = params.get("e"); if (params.get("plan")) $("plan").value = params.get("plan");
+if (params.get("rule")) RULE = params.get("rule");
+const W = Kit.narrow() ? Kit.width(18) : Math.max(700, Kit.width(40) - 330), H = Kit.narrow() ? Math.round(W * 1.25) : 860, M = { l: Kit.narrow() ? 46 : 58, r: 10, t: 14, b: 52 };
+const svg = d3.select("#svg").attr("width", W).attr("height", H);
+const x0 = d3.scaleLog().domain([4.2e-5, 1.75]).range([M.l, W - M.r]), y0 = d3.scaleLog().domain([5, 1.2e7]).range([H - M.b, M.t]);
+let x = x0, y = y0;
+const defs = svg.append("defs");
+defs.append("clipPath").attr("id", "clip").append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b);
+const hatch = defs.append("pattern").attr("id", "hatch").attr("patternUnits", "userSpaceOnUse").attr("width", 9).attr("height", 9).attr("patternTransform", "rotate(45)");
+hatch.append("rect").attr("width", 9).attr("height", 9).attr("fill", "rgba(213,94,0,0.05)");
+hatch.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 9).attr("stroke", "rgba(213,94,0,0.35)").attr("stroke-width", 2);
+const dots = defs.append("pattern").attr("id", "dots").attr("patternUnits", "userSpaceOnUse").attr("width", 8).attr("height", 8);
+dots.append("rect").attr("width", 8).attr("height", 8).attr("fill", "rgba(0,114,178,0.05)");
+dots.append("circle").attr("cx", 4).attr("cy", 4).attr("r", 1.1).attr("fill", "rgba(0,114,178,0.45)");
+const plot = svg.append("g").attr("clip-path", "url(#clip)");
+const gReg = plot.append("g"), gGuide = plot.append("g"), gPts = plot.append("g"), gAnno = svg.append("g");
+const gx = svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - M.b})`), gy = svg.append("g").attr("class", "axis").attr("transform", `translate(${M.l},0)`);
+svg.append("text").attr("x", (M.l + W - M.r) / 2).attr("y", H - 10).attr("text-anchor", "middle").attr("font-size", 13).text("margin, share of the contest's ballot cards (log)");
+svg.append("text").attr("transform", `translate(16,${(M.t + H - M.b) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("font-size", 13).text("ballot cards carrying the contest (log)");
+const SYM = { circle: d3.symbolCircle, diamond: d3.symbolDiamond, square: d3.symbolSquare, x: d3.symbolTimes, star: d3.symbolStar, "star-triangle-up": d3.symbolTriangle, hourglass: d3.symbolWye, "circle-open": d3.symbolCircle, "line-ew": d3.symbolSquare2, cross: d3.symbolCross };
+const shape = Object.fromEntries(Object.entries(CLASSES).map(([k, [c, s]]) => [k, d3.symbol().type(SYM[s] || d3.symbolCircle).size(k === "uncontested" ? 34 : k === "reachable" ? 52 : 80)()]));
+const hidden = new Set();
+const order = ["uncontested", "no data", "reachable", "small hard", "irv", "recount", "tie", "tight small", "out of reach", "targeted"];
+const sorted = DATA.slice().sort((a, b) => order.indexOf(a.cls) - order.indexOf(b.cls));
+function riskOf(c) { const p = $("plan").value; return p === "real" ? c.real_risk : (c.plan_risk ? c.plan_risk[p] : undefined); }
+function color(c) { const v = riskOf(c); return v === undefined || v === null ? "#BDBDBD" : rampColor(RISK, v); }
+const pts = gPts.selectAll("path").data(sorted).join("path").attr("class", "pt").attr("d", (c) => shape[c.cls])
+  .attr("stroke", (c) => c.cls === "uncontested" ? "#999" : "#333").attr("stroke-width", (c) => c.cls === "uncontested" ? 1 : 0.6);
+pts.on("mousemove", (ev, c) => Kit.tip(contestTooltip(c, LABELS), ev)).on("mouseleave", Kit.untip)
+  .on("click", (ev, c) => Kit.pinContest(c.election, c.cid, ev));
+function restyle() {
+  const e = $("e").value, words = findWords($("find").value);
+  pts.attr("d", (c) => shape[c.cls]).attr("fill", (c) => c.cls === "uncontested" ? "none" : color(c))
+    .attr("stroke", (c) => c.cls === "uncontested" ? "#999" : c.cls === "out of reach" ? color(c) : "#333")
+    .attr("stroke-width", (c) => c.cls === "out of reach" ? 2 : c.cls === "uncontested" ? 1 : 0.6)
+    .attr("display", (c) => (hidden.has(c.cls) || (e && c.election !== e) || !matchesFind(c, words)) ? "none" : null)
+  const shown = words.length ? DATA.filter((c) => !hidden.has(c.cls) && (!e || c.election === e) && matchesFind(c, words)).length : null;
+  $("findCount").textContent = shown === null ? "" : `${shown} match${shown === 1 ? "" : "es"}`;
+  location.hash = `e=${e}&plan=${$("plan").value}&rule=${RULE}`;
+  side(); place();
+}
+function short(v) { return v >= 1e6 ? `${+(v / 1e6).toFixed(1)} M` : v >= 1e3 ? `${+(v / 1e3).toFixed(1)} k` : d3.format(",")(v); }
+function line(pts_) { return d3.line()(pts_.map(([a, b]) => [x(a), y(b)])); }
+function place() {
+  pts.attr("transform", (c) => `translate(${x(c.px)},${y(c.py)})`);
+  gx.call(d3.axisBottom(x).tickValues([1e-4, 1e-3, 1e-2, 1e-1, 1].filter((v) => v > x.domain()[0] && v < x.domain()[1]).concat(x.domain()[1] / x.domain()[0] < 300 ? x.ticks(6).filter((v) => !String(v).match(/^1e?|^0\.0*1$|^1$/)) : [])).tickFormat((v) => { const p = 100 * v; return (p >= 1 ? d3.format(",.0f")(p) : p >= 0.1 ? p.toFixed(1) : p >= 0.01 ? p.toFixed(2) : p.toFixed(3)) + "%"; }));
+  gy.call(d3.axisLeft(y).ticks(8, ",.0f").tickFormat((v) => { const l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-9 || y.domain()[1] / y.domain()[0] < 300 ? short(v) : ""; }));
+  const [xa, xb] = [GEO.xmin, GEO.xmax], logs = d3.range(0, 101).map((i) => Math.pow(10, Math.log10(xa) + i / 100 * (Math.log10(xb) - Math.log10(xa))));
+  gReg.html("");
+  gReg.append("path").attr("d", line([[xa, 400], [GEO.rm, 400], [GEO.rm, GEO.ymax], [xa, GEO.ymax]]) + "Z").attr("fill", "url(#hatch)").attr("stroke", "#D55E00").attr("stroke-width", 1.5);
+  gReg.append("path").attr("d", line(logs.map((v) => [v, Math.min(GEO.k3 / v, GEO.ymax)]).concat([[xb, GEO.ymin], [xa, GEO.ymin]])) + "Z").attr("fill", "url(#dots)").attr("stroke", "#0072B2").attr("stroke-width", 1.5);
+  gGuide.html("");
+  for (const [rate, dash] of [[0.1, "5,4"], [0.01, "9,4,2,4"]]) gGuide.append("path").attr("d", line(logs.map((v) => [v, GEO.k3 / (rate * v)]).filter(([, b]) => b >= GEO.ymin && b <= GEO.ymax))).attr("fill", "none").attr("stroke", "#5f5f5f").attr("stroke-dasharray", dash);
+  for (const n of [100, 1000, 10000]) gGuide.append("path").attr("d", line([[GEO.k3 / n, GEO.ymin], [GEO.k3 / n, GEO.ymax]])).attr("stroke", "#c8c8c8");
+  for (const v of [6.6e-5, 1.12]) gGuide.append("path").attr("d", line([[v, GEO.ymin], [v, GEO.ymax]])).attr("stroke", "#999").attr("stroke-dasharray", "4,3");
+  gAnno.html("");
+  const lab = (px, py, text, col, anchor = "start", weight = 600) => {
+    const X = x(px), Y = y(py); if (X < M.l || X > W - M.r || Y < M.t || Y > H - M.b) return;
+    const t = gAnno.append("text").attr("class", "lab").attr("x", X).attr("y", Y).attr("text-anchor", anchor).attr("fill", col).attr("font-weight", weight);
+    text.split("\n").forEach((s, i) => t.append("tspan").attr("x", X).attr("dy", i ? 14 : 0).text(s));
+  };
+  lab(1.1e-4, 1.8e6, "Very tight\nmore than 400 ballot cards\nto reach 20% risk", "#8A3200");
+  lab(1.1e-4, 45, "Full hand count\n(sample would be larger\nthan ballot count)", "#00406B");
+  lab(0.33, 7e6, "Reachable", "#222", "middle");
+  lab(5.3e-5, 9e6, "ties", "#5f5f5f", "middle", 400);
+  lab(1.4, 9e6, "un-\ncont.", "#5f5f5f", "middle", 400);
+  if (!Kit.narrow()) for (const n of [100, 1000, 10000]) lab(GEO.k3 / n / 1.08, 6.5e6, `${d3.format(",")(n)} cards\nat 3%`, "#5f5f5f", "end", 400);
+  const e = $("e").value;
+  for (const [el, name, label] of NAMED) {
+    if ((e && e !== el) || Kit.narrow()) continue;
+    const c = DATA.find((d) => d.election === el && d.name === name); if (!c) continue;
+    const X = x(c.px), Y = y(c.py); if (X < M.l || X > W - M.r || Y < M.t || Y > H - M.b) continue;
+    const dx = label.startsWith("Arvada") ? -150 : 60, dy = label.startsWith("Arvada") ? -70 : 70;
+    gAnno.append("line").attr("x1", X).attr("y1", Y).attr("x2", X + dx).attr("y2", Y + dy).attr("stroke", "#222");
+    const g = gAnno.append("g").attr("transform", `translate(${X + dx},${Y + dy})`).style("cursor", "pointer").on("click", (ev) => Kit.pinContest(c.election, c.cid, ev));
+    const t = g.append("text").attr("font-size", 12).attr("y", 4);
+    t.append("tspan").attr("x", 6).attr("font-weight", 700).text(label);
+    t.append("tspan").attr("x", 6).attr("dy", 15).text(`${d3.format(",")(c.margin_votes)} votes on ${d3.format(",")(c.cards)} cards; measured risk ${c.real_risk.toFixed(2)}`);
+    const bb = t.node().getBBox(); g.insert("rect", "text").attr("x", bb.x - 4).attr("y", bb.y - 3).attr("width", bb.width + 8).attr("height", bb.height + 6).attr("fill", "rgba(255,255,255,.9)").attr("stroke", "#333");
+  }
+}
+const SHORT = { targeted: "Targeted", reachable: "Reachable", "small hard": "Small: full count", "out of reach": "Very tight", "tight small": "Very tight, small", tie: "Tie", recount: "Recount margin", irv: "IRV", uncontested: "Uncontested", "no data": "No cards or votes" };
+function stats(p, e) {
+  const list = DATA.filter((c) => (!e || c.election === e) && c.cls !== "uncontested");
+  const risk = (c) => p === "real" ? c.real_risk : (c.plan_risk || {})[p];
+  const has = list.filter((c) => risk(c) !== undefined && risk(c) !== null);
+  const tgt = has.filter((c) => c.targeted), oth = has.filter((c) => !c.targeted);
+  const n = (v, f) => v.filter(f).length;
+  const cards = e ? AUDIT_CARDS[e] : d3.sum(ELECTIONS, (k) => AUDIT_CARDS[k] || 0);
+  const reach = (c) => !c.targeted && (c.cls === "reachable" || c.cls === "small hard");
+  const p90 = (v) => { const r = v.map(risk).sort((a, b) => a - b); return r.length ? r[Math.min(r.length - 1, Math.ceil(0.9 * r.length) - 1)] : NaN; };
+  const els = e ? [e] : ELECTIONS;
+  const per = els.map((k) => p90(has.filter((c) => c.election === k && reach(c)))).filter((v) => !isNaN(v));
+  const eff = per.length ? d3.mean(per) : NaN;
+  return [
+    ["Effectiveness", isNaN(eff) ? "n/a" : eff.toFixed(3)],
+    ["Ballot cards", cards === undefined ? "n/a" : d3.format(",")(cards)],
+    ["Contests with a risk", d3.format(",")(has.length)],
+    ["Targeted at limit", tgt.length ? `${n(tgt, (c) => risk(c) <= (c.limit || 0.1) + 1e-9)} of ${tgt.length}` : "none"],
+    ["Others ≤ 5%", d3.format(",")(n(oth, (c) => risk(c) <= 0.05))],
+    ["Others ≤ 20%", d3.format(",")(n(oth, (c) => risk(c) <= 0.2))],
+    ["Others > 50%", d3.format(",")(n(oth, (c) => risk(c) > 0.5))],
+  ];
+}
+function side() {
+  const p = $("plan").value, e = $("e").value;
+  const counts = d3.rollup(DATA.filter((c) => !e || c.election === e), (v) => v.length, (c) => c.cls);
+  const grad = RISK.map(([q, c]) => `${c} ${q * 100}%`).join(",");
+  const EFF = "Effectiveness: the risk that 90% of reachable contests (not targeted, and not very tight) are at or under, in each election; the mean over elections when all are shown. Lower is better.";
+  const rows = stats(p, e).map(([k, v], i) => `<tr${i ? "" : ` class="eff" title="${esc(EFF)}"`}><td>${esc(k)}${i ? "" : " &#9432;"}</td><td class="num">${esc(v)}</td></tr>`).join("");
+  const def = (LABELS.planDefs[p] || "") + (p === "real" ? "" : "\n\n" + LABELS.simulatedNote);
+  $("side").innerHTML = `<div class="sidehead"><b title="${esc(def)}">${esc(LABELS.plans[p])} &#9432;</b><br><span class="muted">${e ? esc(e) : "all elections"} · ${esc(RULE_NAMES[RULE])}</span></div>
+  <table class="stats">${rows}</table>
+  <p class="tight"><b>Risk</b></p>
+  <div style="height:12px;width:240px;border:1px solid #999;background:linear-gradient(to right,${grad})"></div>
+  <div style="display:flex;justify-content:space-between;width:242px;color:#5f5f5f"><span>0</span><span>0.2</span><span>1</span></div>
+  <div><svg width="14" height="12"><rect width="12" height="10" fill="#BDBDBD" stroke="#333"/></svg> no risk value</div>
+  <p><b>Class</b> <span class="muted">(click to hide; hover for meaning)</span></p>` +
+  Object.entries(CLASSES).map(([k, [c, s, lab]]) => `<div class="row ${hidden.has(k) ? "off" : ""}" data-k="${k}"><svg width="18" height="18"><path transform="translate(9,9)" d="${shape[k]}" fill="${k === "uncontested" ? "none" : "#888"}" stroke="#222"/></svg><span title="${esc(lab)}">${esc(SHORT[k] || lab)}</span> <span class="muted">(${counts.get(k) || 0})</span></div>`).join("") +
+  "";
+  document.querySelectorAll("#side .row").forEach((r) => r.onclick = () => { const k = r.dataset.k; hidden.has(k) ? hidden.delete(k) : hidden.add(k); restyle(); });
+}
+function stepPlan(d) {
+  const sel = $("plan"), n = sel.options.length;
+  sel.selectedIndex = (sel.selectedIndex + d + n) % n; restyle();
+}
+const zz = Kit.zoom(svg.node(), (t) => { x = t.rescaleX(x0); y = t.rescaleY(y0); place(); }, [1, 200]);
+Kit.resetButton($("resetHere"), zz);
+(function stamp(s) {  // what the page was built from (auditviz.render.build_stamp)
+  const code = s.url ? `<a href="${esc(s.url)}" title="the commit whose code built this page">${esc(s.short)}</a>` : esc(s.short);
+  let h = `version ${esc(s.version)} · built ${esc(s.built)} · code ${code}${s.dirty ? " + uncommitted changes" : ""}`;
+  if (s.data_sha256) {
+    const tip = esc(`SHA-256 of ${s.data_files.join(" then ")}, concatenated: ${s.data_sha256}`), hash = esc(s.data_sha256.slice(0, 12));
+    h += ` · data SHA-256 ${s.data_href ? `<a href="${esc(s.data_href)}" title="${tip}">${hash}</a>` : `<span title="${tip}">${hash}</span>`}`;
+  }
+  $("stamp").innerHTML = h;
+})(STAMP);
+Kit.ruleSelect($("ruleHere"), DATA, restyle);
+$("planUp").onclick = () => stepPlan(-1); $("planDown").onclick = () => stepPlan(1);
+$("e").onchange = restyle; $("plan").onchange = restyle; $("find").oninput = restyle;
+restyle();
+Kit.pinFromHash();
+</script></body></html>

@@ -17,3 +17,10 @@ __pycache__/
 
 # Claude Code working files
 .claude/
+
+# Visualizations (src/auditviz): data files from the `data` release and built pages, never committed
+/output/visualizations/
+/_site/
+
+# Downloaded JavaScript libraries and map boundaries (src/auditviz), recreated on demand
+/.cache/
