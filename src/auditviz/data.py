@@ -45,7 +45,7 @@ ELECTION_ORDER = [
 #: their ballots to reach 3% are counted in full.
 FULL_COUNT_BALLOTS = 50
 #: Plans in the finalists CSV, by short name.
-PLANS = ("uniform", "C", "A", "plain", "B")
+PLANS = ("rmsh3", "rmsopt", "uniform", "C", "A", "plain", "B")
 
 
 #: Share of its ballots above which a very tight contest is marked small (`contest_class`).

@@ -221,6 +221,7 @@ def labels() -> dict:
         "scopes": {k: v[2] for k, v in P.SCOPES.items()},
         "classes": {k: v[2] for k, v in P.CLASSES.items()},
         "plans": P.PLAN_LABELS,
+        "planOrder": list(P.PLAN_ORDER),
         "planDefs": P.PLAN_DEFS,
         "simulatedNote": P.SIMULATED_NOTE,
         "scopeOrder": list(P.SCOPES),

@@ -9,6 +9,7 @@
 #wrap { display: flex; flex-wrap: nowrap; gap: 12px; align-items: flex-start; }
 @media (max-width: 900px) { #wrap { flex-wrap: wrap; } }
 #side { flex: none; }
+#ruleHere { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
 #side { width: 270px; font-size: 14px; }
 #side .row { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 1px 0; user-select: none; }
 #side .row.off { opacity: .35; }
@@ -18,7 +19,7 @@
 .pt { cursor: pointer; }
 table.stats { border-collapse: collapse; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
 table.stats td { padding: 1px 6px 1px 0; } table.stats td.num { text-align: right; min-width: 6em; } table.stats td { white-space: nowrap; }
-.sidehead { height: 2.7em; overflow: hidden; }
+.sidehead { min-height: 4.2em; }
 details.help { margin-top: 4px; } details.help p { margin: 4px 0; max-width: 90ch; }
 body { font-size: 15px; } .lab { font-size: 13px; } .axis text { font-size: 13px; }
 #side { font-size: 14px; } p.tight { margin: 4px 0; } p.stamp { margin: 0 0 4px; font-size: 12px; } tr.eff td { font-weight: 700; }
@@ -43,26 +44,45 @@ and 10,000 ballot cards reach 3% risk. Dashed diagonals: margins at which 10% an
 contest's ballot cards reach 3% risk. Lines assume a comparison audit with no discrepancies (gamma 1.03905): ballot
 cards needed = 2 gamma ln(1/risk) / margin share. <b>Measured risk</b>: the risk limit the audit's published comparisons support, by our
 Kaplan-Markov calculation, including more relatively uniform samples than CORLA guaranteed, at the last round, over the contest's domain,
-capped at 1.</p>
+capped at 100%.</p>
 <p><b>Targeting rules</b>: <b>State districts</b> targets statewide contests, and congressional,
 legislative, judicial and CU Regent districts; the smaller tiers within it target <b>State and
 legislative</b> (statewide, congressional and State Senate and House districts), <b>State and
 federal</b> (statewide and congressional districts) and <b>Statewide</b> (statewide contests
-only). The rule decides which contests are targeted, and each rule has its own augmented sampling
-plans. Targeted contests are audited to a risk limit by kind: 1% for statewide contests, 5% for
+only). The rule decides which contests are targeted; each plan spends the rest of the budget on
+opportunistic sampling of the others, so each rule has its own simulations. Targeted contests are audited to a risk limit by kind: 1% for statewide contests, 5% for
 congressional-district and CU Regent contests, 10% for the rest. A targeted contest that would
 need more ballot cards than its kind's threshold (2,500 statewide, 500 congressional and Regent,
 300 others) has its limit eased to what that many cards reach.</p>
-<p><b>Augmented sampling plan simulations</b> work within a total sample size budget, chosen
-with <b>Budget</b>: the <b>budget rule</b>, 90% of the historical median for the type of election
-(coordinated 7,100 ballot cards, general 5,400, state primary 7,500, presidential primary
-1,600), or the actual audit's ballot cards, from which we calculate the mean risk over 100 simulated audits with discrepancies at Colorado's historical rates.
-Every county draws at least about 20 cards. Very tight contests ask for a token sample of 20 cards.</p>
+<p><b>Simulations</b> work within a total sample size budget, chosen with <b>Budget</b>: the
+<b>budget rule</b>, 90% of the historical median for the type of election (coordinated 7,100
+ballot cards, general 5,400, state primary 7,500, presidential primary 1,600), or the actual
+audit's ballot cards. Each targeted contest's initial sample size is set in advance; when the
+discrepancies found leave it over its limit, it escalates, in up to two more rounds, each a
+quarter larger than the one before. Discrepancies are drawn card by card: each pulled card may
+take the pattern of a discrepant card found in Colorado's audits, so one card can hold
+discrepancies in several contests. A contest's risk is its mean Kaplan-Markov risk over 100
+simulated audits. Every county draws at least about 20 cards.</p>
+<p><b>Sampling plans</b> decide how the cards beyond the targeted contests' samples are spread.
+The <b>root mean square optimum</b> plans set each card style's sampling chance in advance to
+minimize the root mean square risk of the contests not targeted, as planned with Colorado's
+historical discrepancy rates; the default caps each county at 3 times its share of the budget,
+the other has no cap. <b>Balanced, weighted</b>, <b>Closer, harder</b>, <b>Balanced</b> and
+<b>Minimize maximum risk</b> are earlier rule-based plans: each contest not targeted asks for
+ballot cards by its closeness and size, and very tight contests ask for a token sample of 20
+cards. <b>County-uniform opportunistic sampling</b> samples the targeted contests by card style,
+then spreads the remaining ballot cards uniformly within each county, in proportion to the real
+audits' county workloads. Hover a plan's name at the right for details.</p>
+<p><b>Scores</b>, at the right, cover the contests audited but not targeted in each election,
+averaged over elections when all are shown; lower is better. <b>Root mean square risk</b> is the
+square root of the mean of those contests' squared risks, so it weighs high risks more heavily
+than a plain mean does. <b>Effectiveness</b> is the risk that 90% of the reachable ones (not
+very tight) are at or under.</p>
 <p><b>The line under the title</b> says what built this page: its version (the number of commits
 in the code's history), when it was built, the commit of the code (a link to it on GitHub), and
-the first 12 hex digits of the SHA-256 of its data files, contests.json, counties.json and
-budgets.json, concatenated. Where the hash is a link, it leads to copies of those files, so you can download
-them and check the hash: <code>cat contests.json counties.json budgets.json | sha256sum</code>.</p>
+the first 12 hex digits of the SHA-256 of its data files, budgets.json, contests.json and
+counties.json, concatenated in that order. Where the hash is a link, it leads to copies of those files, so you can download
+them and check the hash: <code>cat budgets.json contests.json counties.json | sha256sum</code>.</p>
 </details></p>
 <div class="controls">
   <label>Election <select id="e"><option value="">all elections</option></select></label>
@@ -80,9 +100,9 @@ const DATA = /*@DATA@*/, GEO = /*@GEO@*/, LABELS = /*@LABELS@*/, CLASSES = /*@CL
 Kit.setContests(DATA, LABELS);
 const $ = (id) => document.getElementById(id);
 $("e").innerHTML += ELECTIONS.map((e) => `<option>${e}</option>`).join("");
-$("plan").innerHTML = ["C", "B", "plain", "A", "uniform", "real"].map((p) => `<option value="${p}">${LABELS.plans[p]}</option>`).join("");
+$("plan").innerHTML = LABELS.planOrder.map((p) => `<option value="${p}">${LABELS.plans[p]}</option>`).join("");
 const params = new URLSearchParams(location.hash.slice(1));
-if (params.get("e")) $("e").value = params.get("e"); if (params.get("plan")) $("plan").value = params.get("plan");
+if (params.get("e")) $("e").value = params.get("e"); if (LABELS.planOrder.includes(params.get("plan"))) $("plan").value = params.get("plan");
 if (params.get("rule")) RULE = params.get("rule");
 if (params.get("budget")) BUDGET = params.get("budget");
 const W = Kit.narrow() ? Kit.width(18) : Math.max(700, Kit.width(40) - 330), H = Kit.narrow() ? Math.round(W * 1.25) : 860, M = { l: Kit.narrow() ? 46 : 58, r: 10, t: 14, b: 52 };
@@ -160,7 +180,7 @@ function place() {
     const g = gAnno.append("g").attr("transform", `translate(${X + dx},${Y + dy})`).style("cursor", "pointer").on("click", (ev) => Kit.pinContest(c.election, c.cid, ev));
     const t = g.append("text").attr("font-size", 12).attr("y", 4);
     t.append("tspan").attr("x", 6).attr("font-weight", 700).text(label);
-    t.append("tspan").attr("x", 6).attr("dy", 15).text(`${d3.format(",")(c.margin_votes)} votes on ${d3.format(",")(c.cards)} cards; measured risk ${c.real_risk.toFixed(2)}`);
+    t.append("tspan").attr("x", 6).attr("dy", 15).text(`${d3.format(",")(c.margin_votes)} votes on ${d3.format(",")(c.cards)} cards; measured risk ${riskTxt(c.real_risk)}`);
     const bb = t.node().getBBox(); g.insert("rect", "text").attr("x", bb.x - 4).attr("y", bb.y - 3).attr("width", bb.width + 8).attr("height", bb.height + 6).attr("fill", "rgba(255,255,255,.9)").attr("stroke", "#333");
   }
 }
@@ -179,8 +199,13 @@ function stats(p, e) {
   const els = e ? [e] : ELECTIONS;
   const tails = els.map((k) => p90(has.filter((c) => c.election === k && reach(c)))).filter((v) => !isNaN(v));
   const eff = tails.length ? d3.mean(tails) : NaN;
+  // root mean square risk of the audited contests not targeted, per election, mean over elections
+  const rmsOf = (v) => v.length ? Math.sqrt(d3.mean(v, (c) => Math.min(1, risk(c)) ** 2)) : NaN;
+  const rmss = els.map((k) => rmsOf(has.filter((c) => c.election === k && c.status === "audited" && !c.targeted))).filter((v) => !isNaN(v));
+  const rms = rmss.length ? d3.mean(rmss) : NaN;
   return [
-    ["Effectiveness", isNaN(eff) ? "n/a" : eff.toFixed(3)],
+    ["Root mean square risk", riskTxt(rms)],
+    ["Effectiveness", riskTxt(eff)],
     ["Ballot cards", cards === undefined ? "n/a" : d3.format(",.0f")(cards)],
     ["Contests with a risk", d3.format(",")(has.length)],
     ["Targeted at limit", tgt.length ? `${n(tgt, (c) => risk(c) <= (c.limit || 0.1) + 1e-9)} of ${tgt.length}` : "none"],
@@ -193,14 +218,15 @@ function side() {
   const p = $("plan").value, e = $("e").value;
   const counts = d3.rollup(DATA.filter((c) => !e || c.election === e), (v) => v.length, (c) => c.cls);
   const grad = RISK.map(([q, c]) => `${c} ${q * 100}%`).join(",");
-  const EFF = "Effectiveness: the risk that 90% of reachable contests (not targeted, and not very tight) are at or under, in each election; the mean over elections when all are shown. Lower is better.";
-  const rows = stats(p, e).map(([k, v], i) => `<tr${i ? "" : ` class="eff" title="${esc(EFF)}"`}><td>${esc(k)}${i ? "" : " &#9432;"}</td><td class="num">${esc(v)}</td></tr>`).join("");
+  const TIPS = ["Root mean square risk: the square root of the mean of the squared risks of the contests audited but not targeted, in each election; the mean over elections when all are shown. Squaring weighs high risks more heavily than a plain mean. Lower is better.",
+    "Effectiveness: the risk that 90% of reachable contests (not targeted, and not very tight) are at or under, in each election; the mean over elections when all are shown. Lower is better."];
+  const rows = stats(p, e).map(([k, v], i) => `<tr${i < TIPS.length ? ` class="eff" title="${esc(TIPS[i])}"` : ""}><td>${esc(k)}${i < TIPS.length ? " &#9432;" : ""}</td><td class="num">${esc(v)}</td></tr>`).join("");
   const def = (LABELS.planDefs[p] || "") + (p === "real" ? "" : "\n\n" + LABELS.simulatedNote);
   $("side").innerHTML = `<div class="sidehead"><b title="${esc(def)}">${esc(LABELS.plans[p])} &#9432;</b><br><span class="muted">${e ? esc(e) : "all elections"} · ${esc(RULE_NAMES[RULE])}${p === "real" ? "" : " · " + esc(BUDGET_NAMES[BUDGET])}</span></div>
   <table class="stats">${rows}</table>
   <p class="tight"><b>Risk</b></p>
   <div style="height:12px;width:240px;border:1px solid #999;background:linear-gradient(to right,${grad})"></div>
-  <div style="display:flex;justify-content:space-between;width:242px;color:#5f5f5f"><span>0</span><span>0.2</span><span>1</span></div>
+  <div style="display:flex;justify-content:space-between;width:242px;color:#5f5f5f"><span>0%</span><span>20%</span><span>100%</span></div>
   <div><svg width="14" height="12"><rect width="12" height="10" fill="#BDBDBD" stroke="#333"/></svg> no risk value</div>
   <p><b>Class</b> <span class="muted">(click to hide; hover for meaning)</span></p>` +
   Object.entries(CLASSES).map(([k, [c, s, lab]]) => `<div class="row ${hidden.has(k) ? "off" : ""}" data-k="${k}"><svg width="18" height="18"><path transform="translate(9,9)" d="${shape[k]}" fill="${k === "uncontested" ? "none" : "#888"}" stroke="#222"/></svg><span title="${esc(lab)}">${esc(SHORT[k] || lab)}</span> <span class="muted">(${counts.get(k) || 0})</span></div>`).join("") +

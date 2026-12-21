@@ -11,7 +11,8 @@ function unpack(v) {
 // Shared helpers for the auditviz pages (written 2026-12-09).
 const fmt = (x) => (x === null || x === undefined || Number.isNaN(x)) ? "n/a" : Math.round(x).toLocaleString("en-US");
 const pct = (x, d = 2) => (x === null || x === undefined) ? "n/a" : (100 * x).toFixed(d) + "%";
-const riskTxt = (x) => (x === null || x === undefined) ? "n/a" : x.toFixed(3);
+// risks as percentages: one decimal, "<0.1%" for tiny nonzero risks
+const riskTxt = (x) => { if (x === null || x === undefined || Number.isNaN(x)) return "n/a"; const p = 100 * x; return p === 0 ? "0%" : p < 0.05 ? "<0.1%" : p.toFixed(1) + "%"; };
 function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function rampColor(stops, t) {
   // stops: [[pos, "#hex"], ...] with pos ascending in 0..1
@@ -30,7 +31,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 function contestTooltip(c, labels) {
   const cs = Object.entries(c.counties || {}).sort((a, b) => b[1] - a[1]);
   const clist = cs.slice(0, 6).map(([k, v]) => `${esc(k)} ${fmt(v)}`).join(", ") + (cs.length > 6 ? `, and ${cs.length - 6} more` : "");
-  const plans = ["uniform", "C", "A", "plain"].filter((p) => c.plan_risk && c.plan_risk[p] !== undefined)
+  const plans = (labels.planOrder || []).filter((p) => c.plan_risk && c.plan_risk[p] !== undefined)
     .map((p) => `<tr><td>${esc(labels.plans[p])}</td><td>${riskTxt(c.plan_risk[p])}</td><td>${c.plan_counted[p].toFixed(1)}</td></tr>`).join("");
   const nd = c.needed || {};
   return `<b>${esc(c.name)}</b><br><span class="muted">${esc(c.election)} · ${esc(labels.scopes[c.scope] || c.scope)} · ${esc(labels.classes[c.cls] || c.cls)}</span>

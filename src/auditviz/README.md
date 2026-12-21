@@ -19,8 +19,9 @@ to explore; "More help" on the page explains the rest.
 
 The line under the page's title says what built it: a version number (the commit count), the
 build time, the commit of the code (linked on GitHub), and the first 12 hex digits of the
-SHA-256 of its data files, `contests.json`, `counties.json` and `budgets.json` concatenated. The hash links to
-copies of those files, so anyone can check it with `cat contests.json counties.json budgets.json | sha256sum`.
+SHA-256 of its data files, `budgets.json`, `contests.json` and `counties.json` concatenated in that
+(name) order. The hash links to
+copies of those files, so anyone can check it with `cat budgets.json contests.json counties.json | sha256sum`.
 
 ## How the site is built
 
@@ -43,8 +44,8 @@ available and an older page's data hash can still be checked. Create the release
 workflow, which builds from the newest data release:
 
 ```sh
-h=$(cat contests.json counties.json budgets.json | sha256sum | cut -c1-12)
-gh release create "data-$(date +%F)-$h" contests.json counties.json budgets.json \
+h=$(cat budgets.json contests.json counties.json | sha256sum | cut -c1-12)
+gh release create "data-$(date +%F)-$h" budgets.json contests.json counties.json \
   --title "Data $(date +%F) ($h)" --notes "Audit reach data export" \
   --repo nealmcb/auditcenter_analyze
 gh workflow run deploy-viz.yml --repo nealmcb/auditcenter_analyze
