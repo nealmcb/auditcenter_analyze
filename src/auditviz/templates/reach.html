@@ -55,11 +55,12 @@ congressional-district and CU Regent contests, 10% for the rest. A targeted cont
 need more ballot cards than its kind's threshold (2,500 statewide, 500 congressional and Regent,
 300 others) has its limit eased to what that many cards reach.</p>
 <p><b>Simulations</b> work within a total sample size budget, chosen with <b>Budget</b>: the
-<b>budget rule</b>, 90% of the historical median for the type of election (coordinated 7,100
-ballot cards, general 5,400, state primary 7,500, presidential primary 1,600), or the actual
+<b>budget rule</b>, about 90% of what past audits examined (6,600 ballot cards for each general
+and state primary, coordinated 7,100, presidential primary 1,600), or the actual
 audit's ballot cards. Each targeted contest's initial sample size is set in advance; when the
-discrepancies found leave it over its limit, it escalates, in up to two more rounds, each a
-quarter larger than the one before. Discrepancies are drawn card by card: each pulled card may
+discrepancies found leave it over its limit, it escalates as Colorado's audits do: each further
+round goes up to the ballot cards needed if no more discrepancies turn up, until the contest
+meets its limit or is counted in full. The budget covers the first round. Discrepancies are drawn card by card: each pulled card may
 take the pattern of a discrepant card found in Colorado's audits, so one card can hold
 discrepancies in several contests. A contest's risk is its mean Kaplan-Markov risk over 100
 simulated audits. Every county draws at least about 20 cards.</p>
@@ -70,7 +71,7 @@ historical discrepancy rates; the default caps each county at 3 times its share 
 the other has no cap. <b>Balanced, weighted</b>, <b>Closer, harder</b>, <b>Balanced</b> and
 <b>Minimize maximum risk</b> are earlier rule-based plans: each contest not targeted asks for
 ballot cards by its closeness and size, and very tight contests ask for a token sample of 20
-cards. <b>County-uniform opportunistic sampling</b> samples the targeted contests by card style,
+cards. <b>Uniform countywide sampling</b> samples the targeted contests by card style,
 then spreads the remaining ballot cards uniformly within each county, in proportion to the real
 audits' county workloads. Hover a plan's name at the right for details.</p>
 <p><b>Scores</b>, at the right, cover the contests audited but not targeted in each election,

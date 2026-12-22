@@ -69,7 +69,7 @@ PLAN_LABELS = {
     "B": "Closer, harder",
     "plain": "Balanced",
     "A": "Minimize maximum risk",
-    "uniform": "County-uniform opportunistic sampling",
+    "uniform": "Uniform countywide sampling",
 }
 
 #: The order of the plan menu; the first is the default.
@@ -83,9 +83,9 @@ PLAN_DEFS = {
     "rmsh3": "Sets each card style's sampling chance in advance to minimize the root mean "
     "square risk of the contests not targeted, as planned with Kaplan-Markov at Colorado's "
     "historical discrepancy rates, counting a contest in full where that is cheaper, within "
-    "the budget. No county is planned more than 3 times its share of the budget (shares in "
-    "proportion to the square root of each county's ballot cards), so no small county carries "
-    "an outsized workload.",
+    "the budget. Opportunistic sampling takes no county above 3 times its share of the budget "
+    "(shares in proportion to the cube root of each county's ballot cards), so no small county "
+    "carries an outsized workload.",
     "rmsopt": "The exact root mean square optimum, as above but with no cap on any county's "
     "workload: the lowest root mean square risk, sometimes at the cost of a small county "
     "drawing many times its share of the budget.",
@@ -114,6 +114,6 @@ SIMULATED_NOTE = (
     "discrepancies card by card from those found in Colorado's audits. Targeted contests at "
     "1% (statewide), 5% (congressional districts and CU Regent) or 10% (others), eased when "
     "they would need more than 2,500 (statewide), 500 (congressional and Regent) or 300 "
-    "(others) ballot cards; their initial sample sizes are set in advance and escalate when "
-    "discrepancies leave them over their limits. Every county draws at least about 20 cards."
+    "(others) ballot cards; their initial sample sizes are set in advance and escalate, with "
+    "no cap on rounds, when discrepancies leave them over their limits. Every county draws at least about 20 cards."
 )

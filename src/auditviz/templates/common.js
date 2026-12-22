@@ -57,12 +57,13 @@ const RULE_DEFS = {
   sf: "statewide contests and congressional districts",
   sw: "statewide contests only",
 };
-// Budget for the simulated plans (2026-12-17): "rule" = the budget rule, 90% of the
-// historical median for the type of election; "real" = the actual audit's ballot cards.
+// Budget for the simulated plans (2026-12-17; one budget for generals and state primaries since
+// 2026-12-21): "rule" = the budget rule, about 90% of what past audits examined; "real" = the
+// actual audit's ballot cards.
 let BUDGET = "rule";
 const BUDGET_NAMES = { rule: "Budget rule", real: "Actual audit's cards" };
 const BUDGET_DEFS = {
-  rule: "90% of the historical median for the type of election: coordinated 7,100 ballot cards, general 5,400, state primary 7,500, presidential primary 1,600",
+  rule: "about 90% of what past audits examined: 6,600 ballot cards for each general and state primary, coordinated 7,100, presidential primary 1,600",
   real: "the ballot cards the actual audit of each election drew",
 };
 function applyRule(list, rule) {
