@@ -52,7 +52,7 @@ function contestTooltip(c, labels) {
 let RULE = "nr";
 const RULE_NAMES = { nr: "State districts", sl: "State and legislative", sf: "State and federal", sw: "Statewide" };
 const RULE_DEFS = {
-  nr: "statewide contests, and congressional, legislative, judicial and CU Regent districts",
+  nr: "statewide contests, and congressional, legislative, judicial, State Board of Education and CU Regent districts",
   sl: "statewide contests, and congressional and State Senate and House districts",
   sf: "statewide contests and congressional districts",
   sw: "statewide contests only",

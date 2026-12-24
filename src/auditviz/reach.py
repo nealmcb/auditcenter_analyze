@@ -106,9 +106,10 @@ def audit_cards() -> dict[str, int]:
     }
 
 
-def budgets() -> dict[str, dict[str, float]]:
+def budgets() -> dict[str, dict]:
     """Each election's simulated budgets (budgets.json): {"real": the actual audit's cards,
-    "rule": the budget rule's cards}; empty without the file (added 2026-12-17)."""
+    "rule": the budget rule's cards, "rms": targeting rule and budget -> plan -> root mean square
+    risk averaged over the simulated audits (2026-12-24)}; empty without the file."""
     path = DATA_DIR / "budgets.json"
     return json.loads(path.read_text()) if path.exists() else {}
 

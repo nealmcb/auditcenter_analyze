@@ -112,8 +112,9 @@ SIMULATED_NOTE = (
     "Simulated plans: a total sample size budget (Budget: the budget rule or the actual "
     "audit's cards); the mean Kaplan-Markov risk of 100 simulated audits, each drawing "
     "discrepancies card by card from those found in Colorado's audits. Targeted contests at "
-    "1% (statewide), 5% (congressional districts and CU Regent) or 10% (others), eased when "
-    "they would need more than 2,500 (statewide), 500 (congressional and Regent) or 300 "
-    "(others) ballot cards; their initial sample sizes are set in advance and escalate, with "
-    "no cap on rounds, when discrepancies leave them over their limits. Every county draws at least about 20 cards."
+    "1% (statewide), 5% (congressional, State Board of Education and CU Regent districts) or 10% (others), eased when "
+    "they would need more than 2,500 (statewide), 500 (those at 5%) or 300 "
+    "(others) ballot cards; they escalate, with no cap on rounds, when discrepancies "
+    "leave them over their limits. Every contest, targeted or not, gets a fixed number of "
+    "samples, set in advance, and every county examines at least 20 ballot cards."
 )

@@ -46,24 +46,26 @@ cards needed = 2 gamma ln(1/risk) / margin share. <b>Measured risk</b>: the risk
 Kaplan-Markov calculation, including more relatively uniform samples than CORLA guaranteed, at the last round, over the contest's domain,
 capped at 100%.</p>
 <p><b>Targeting rules</b>: <b>State districts</b> targets statewide contests, and congressional,
-legislative, judicial and CU Regent districts; the smaller tiers within it target <b>State and
+legislative, judicial, State Board of Education and CU Regent districts; the smaller tiers within it target <b>State and
 legislative</b> (statewide, congressional and State Senate and House districts), <b>State and
 federal</b> (statewide and congressional districts) and <b>Statewide</b> (statewide contests
 only). The rule decides which contests are targeted; each plan spends the rest of the budget on
 opportunistic sampling of the others, so each rule has its own simulations. Targeted contests are audited to a risk limit by kind: 1% for statewide contests, 5% for
-congressional-district and CU Regent contests, 10% for the rest. A targeted contest that would
-need more ballot cards than its kind's threshold (2,500 statewide, 500 congressional and Regent,
-300 others) has its limit eased to what that many cards reach.</p>
+congressional, State Board of Education and CU Regent districts, 10% for the rest. A targeted contest that would
+need more ballot cards than its kind's threshold (2,500 statewide, 500 for those at
+5%, 300 others) has its limit eased to what that many cards reach.</p>
 <p><b>Simulations</b> work within a total sample size budget, chosen with <b>Budget</b>: the
 <b>budget rule</b>, about 90% of what past audits examined (6,600 ballot cards for each general
 and state primary, coordinated 7,100, presidential primary 1,600), or the actual
-audit's ballot cards. Each targeted contest's initial sample size is set in advance; when the
-discrepancies found leave it over its limit, it escalates as Colorado's audits do: each further
+audit's ballot cards. Every contest, targeted or not, gets a fixed number of samples, set before
+the random draw: that many of its ballot cards, picked at random. Cards pulled for other contests
+don't count toward its risk. When the discrepancies found leave a targeted contest over its limit,
+it escalates as Colorado's audits do: each further
 round goes up to the ballot cards needed if no more discrepancies turn up, until the contest
 meets its limit or is counted in full. The budget covers the first round. Discrepancies are drawn card by card: each pulled card may
 take the pattern of a discrepant card found in Colorado's audits, so one card can hold
 discrepancies in several contests. A contest's risk is its mean Kaplan-Markov risk over 100
-simulated audits. Every county draws at least about 20 cards.</p>
+simulated audits. Every county examines at least 20 ballot cards.</p>
 <p><b>Sampling plans</b> decide how the cards beyond the targeted contests' samples are spread.
 The <b>root mean square optimum</b> plans set each card style's sampling chance in advance to
 minimize the root mean square risk of the contests not targeted, as planned with Colorado's
@@ -77,7 +79,7 @@ audits' county workloads. Hover a plan's name at the right for details.</p>
 <p><b>Scores</b>, at the right, cover the contests audited but not targeted in each election,
 averaged over elections when all are shown; lower is better. <b>Root mean square risk</b> is the
 square root of the mean of those contests' squared risks, so it weighs high risks more heavily
-than a plain mean does. <b>Effectiveness</b> is the risk that 90% of the reachable ones (not
+than a plain mean does. For the simulated plans it is computed for each simulated audit, then averaged. <b>Effectiveness</b> is the risk that 90% of the reachable ones (not
 very tight) are at or under.</p>
 <p><b>The line under the title</b> says what built this page: its version (the number of commits
 in the code's history), when it was built, the commit of the code (a link to it on GitHub), and
@@ -202,7 +204,9 @@ function stats(p, e) {
   const eff = tails.length ? d3.mean(tails) : NaN;
   // root mean square risk of the audited contests not targeted, per election, mean over elections
   const rmsOf = (v) => v.length ? Math.sqrt(d3.mean(v, (c) => Math.min(1, risk(c)) ** 2)) : NaN;
-  const rmss = els.map((k) => rmsOf(has.filter((c) => c.election === k && c.status === "audited" && !c.targeted))).filter((v) => !isNaN(v));
+  // simulated plans: scored audit by audit, then averaged (budgets.json "rms"), else from mean risks
+  const perAudit = (k) => p === "real" ? undefined : (((BUDGETS[k] || {}).rms || {})[BUDGET === "rule" ? RULE + "|b" : RULE] || {})[p];
+  const rmss = els.map((k) => perAudit(k) ?? rmsOf(has.filter((c) => c.election === k && c.status === "audited" && !c.targeted))).filter((v) => !isNaN(v));
   const rms = rmss.length ? d3.mean(rmss) : NaN;
   return [
     ["Root mean square risk", riskTxt(rms)],
@@ -219,7 +223,7 @@ function side() {
   const p = $("plan").value, e = $("e").value;
   const counts = d3.rollup(DATA.filter((c) => !e || c.election === e), (v) => v.length, (c) => c.cls);
   const grad = RISK.map(([q, c]) => `${c} ${q * 100}%`).join(",");
-  const TIPS = ["Root mean square risk: the square root of the mean of the squared risks of the contests audited but not targeted, in each election; the mean over elections when all are shown. Squaring weighs high risks more heavily than a plain mean. Lower is better.",
+  const TIPS = ["Root mean square risk: the square root of the mean of the squared risks of the contests audited but not targeted, in each election; the mean over elections when all are shown. For a simulated plan, it is computed for each of the 100 simulated audits, then averaged. Squaring weighs high risks more heavily than a plain mean. Lower is better.",
     "Effectiveness: the risk that 90% of reachable contests (not targeted, and not very tight) are at or under, in each election; the mean over elections when all are shown. Lower is better."];
   const rows = stats(p, e).map(([k, v], i) => `<tr${i < TIPS.length ? ` class="eff" title="${esc(TIPS[i])}"` : ""}><td>${esc(k)}${i < TIPS.length ? " &#9432;" : ""}</td><td class="num">${esc(v)}</td></tr>`).join("");
   const def = (LABELS.planDefs[p] || "") + (p === "real" ? "" : "\n\n" + LABELS.simulatedNote);
